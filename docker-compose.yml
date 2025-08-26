@@ -1,0 +1,48 @@
+version: "3.9"
+services:
+  mqtt-broker:
+    image: eclipse-mosquitto
+    container_name: mqtt-broker
+    volumes:
+      - ./mosquitto_config:/mosquitto/config
+    networks:
+      - iot-network
+    ports:
+      - "1883:1883"
+
+  backend:
+    build: ./backend
+    container_name: backend
+    networks:
+        - iot-network
+    depends_on:
+        - mqtt-broker
+    ports:
+        - "8000:8000"
+    environment:
+        MQTT_BROKER: mqtt-broker
+        MQTT_PORT: 1883
+        MQTT_TOPIC: sensors
+
+
+  dashboard:
+    build: ./dashboard
+    container_name: dashboard
+    networks:
+      - iot-network
+    depends_on:
+      - backend
+    ports:
+      - "8050:8050"
+
+  publisher:
+    build: ./mqtt_clients
+    container_name: publisher
+    networks:
+      - iot-network
+    command: python iot.py
+
+
+networks:
+  iot-network:
+    driver: bridge
